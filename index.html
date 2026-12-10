@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Base64 Studio - Mã hóa & Giải mã Base64</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .checkerboard {
+      background-color: #f8fafc;
+      background-image: 
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    .dark .checkerboard {
+      background-color: #0f172a;
+      background-image: 
+        linear-gradient(45deg, #1e293b 25%, transparent 25%), 
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #1e293b 75%), 
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    }
+    textarea::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    textarea::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-mono font-bold text-lg shadow-sm shadow-brand-500/30">
+          64
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight leading-none">Base64 Studio</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Mã hóa & Giải mã UTF-8 / Tệp tin</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Theme -->
+      <div class="flex items-center gap-3">
+        <nav class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+          <button id="tab-text" onclick="switchTab('text')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm">
+            Văn bản
+          </button>
+          <button id="tab-file" onclick="switchTab('file')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            Tệp & Hình ảnh
+          </button>
+        </nav>
+
+        <button onclick="toggleTheme()" title="Đổi giao diện Sáng/Tối" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <!-- Sun Icon -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: TEXT MODE ==================== -->
+    <div id="view-text" class="space-y-4">
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="live-sync" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Tự động chuyển đổi</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none" title="Thay thế + và / bằng - và _ để an toàn trên URL">
+            <input type="checkbox" id="url-safe" onchange="recomputeFromLast()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">URL-Safe Base64</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="loadSample()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
+            Dữ liệu mẫu
+          </button>
+          <button onclick="swapPanels()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-brand-50 dark:bg-brand-500/10 hover:bg-brand-100 dark:hover:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center gap-1.5 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+            Hoán đổi
+          </button>
+          <button onclick="clearAllText()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-colors">
+            Xóa hết
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Editor Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Plain Text Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span class="font-semibold text-sm">Văn bản gốc (UTF-8)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="pasteTo('plain-input')" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors">
+                Dán
+              </button>
+              <button onclick="copyFrom('plain-input')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                Sao chép
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="plain-input"
+            oninput="handlePlainInput()"
+            placeholder="Nhập hoặc dán văn bản tiếng Việt, JSON, HTML... vào đây để mã hóa sang Base64..."
+            class="w-full h-80 p-4 bg-transparent resize-none focus:outline-none font-mono text-sm leading-relaxed"
+          ></textarea>
+
+          <div class="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 bg-slate-50/30 dark:bg-slate-900/30">
+            <span id="plain-stats">0 ký tự • 0 bytes</span>
+            <button onclick="encodeNow()" class="px-3 py-1 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors">
+              Mã hóa →
+            </button>
+          </div>
+        </div>
+
+        <!-- Base64 Panel -->
+        <div id="base64-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden transition-colors">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+              <span class="font-semibold text-sm">Chuỗi Base64</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="pasteTo('base64-input')" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors">
+                Dán
+              </button>
+              <button onclick="copyFrom('base64-input')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                Sao chép
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="base64-input"
+            oninput="handleBase64Input()"
+            placeholder="Nhập hoặc dán chuỗi mã hóa Base64 vào đây để giải mã về văn bản gốc..."
+            class="w-full h-80 p-4 bg-transparent resize-none focus:outline-none font-mono text-sm leading-relaxed break-all"
+          ></textarea>
+
+          <div class="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 bg-slate-50/30 dark:bg-slate-900/30">
+            <div class="flex items-center gap-2">
+              <span id="base64-stats">0 ký tự</span>
+              <span id="base64-error" class="hidden text-rose-500 font-medium">• Chuỗi Base64 không hợp lệ</span>
+            </div>
+            <button onclick="decodeNow()" class="px-3 py-1 rounded-md bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-medium transition-colors">
+              ← Giải mã
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: FILE & IMAGE MODE ==================== -->
+    <div id="view-file" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Left: File -> Base64 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-base">1. Tệp tin sang Base64</h2>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="include-data-uri" checked onchange="renderFileBase64()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-700">
+              <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Kèm Data URI (data:...;base64,)</span>
+            </label>
+          </div>
+
+          <!-- Dropzone -->
+          <div
+            id="dropzone"
+            onclick="document.getElementById('file-picker').click()"
+            class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 rounded-xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-slate-800/30"
+          >
+            <input type="file" id="file-picker" class="hidden" onchange="handleFileSelect(event)" />
+            <div class="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Nhấn để chọn tệp hoặc kéo thả vào đây</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Hỗ trợ Hình ảnh (PNG, JPG, SVG, WebP), PDF, JSON, Audio...</p>
+          </div>
+
+          <!-- File Info Badge -->
+          <div id="file-info" class="hidden items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+            <div class="truncate pr-2">
+              <span id="file-name" class="font-semibold text-slate-800 dark:text-slate-100"></span>
+              <span id="file-meta" class="text-slate-500 dark:text-slate-400 ml-2"></span>
+            </div>
+            <button onclick="clearFileEncode()" class="text-rose-500 hover:underline shrink-0 font-medium">Xóa</button>
+          </div>
+
+          <!-- Output Base64 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Kết quả Base64</span>
+              <button onclick="copyFrom('file-base64-output')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-brand-600 hover:bg-brand-700 text-white transition-colors">
+                Sao chép chuỗi
+              </button>
+            </div>
+            <textarea
+              id="file-base64-output"
+              readonly
+              placeholder="Chuỗi Base64 của tệp sẽ hiển thị tại đây..."
+              class="w-full h-44 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs resize-none focus:outline-none break-all"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Base64 -> Preview & Download -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-base">2. Base64 sang Hình ảnh / Tải tệp</h2>
+            <button onclick="clearFileDecode()" class="text-xs text-slate-500 hover:text-rose-500">Làm mới</button>
+          </div>
+
+          <textarea
+            id="decode-file-input"
+            oninput="previewBase64File()"
+            placeholder="Dán chuỗi Base64 (có hoặc không có tiền tố data:image/...;base64,) để xem trước và tải về..."
+            class="w-full h-32 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs resize-none focus:outline-none focus:border-brand-500 break-all"
+          ></textarea>
+
+          <!-- Preview Box -->
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-3 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <span id="detected-mime" class="text-xs font-mono text-slate-600 dark:text-slate-300">Chưa phát hiện dữ liệu</span>
+              <button
+                id="download-decoded-btn"
+                onclick="downloadDecodedFile()"
+                disabled
+                class="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-medium transition-colors"
+              >
+                Tải tệp xuống
+              </button>
+            </div>
+
+            <div class="h-52 checkerboard flex items-center justify-center p-4 overflow-auto">
+              <img id="preview-img" class="hidden max-h-full max-w-full rounded shadow-sm object-contain" alt="Preview" />
+              <div id="preview-placeholder" class="text-center text-xs text-slate-500 dark:text-slate-400">
+                Khung xem trước hình ảnh hoặc thông tin tệp giải mã
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toast-msg" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-lg flex items-center gap-2">
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & THEME ====================
+    let lastEdited = 'plain';
+    let currentDataUri = '';
+    let decodedBlobUrl = null;
+    let decodedExtension = 'bin';
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      localStorage.setItem('b64_theme', html.classList.contains('dark') ? 'dark' : 'light');
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem('b64_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+
+    function switchTab(tab) {
+      const isText = tab === 'text';
+      document.getElementById('view-text').classList.toggle('hidden', !isText);
+      document.getElementById('view-file').classList.toggle('hidden', isText);
+
+      const activeClass = ['bg-white', 'dark:bg-slate-700', 'text-brand-600', 'dark:text-white', 'shadow-sm'];
+      const inactiveClass = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+
+      const btnText = document.getElementById('tab-text');
+      const btnFile = document.getElementById('tab-file');
+
+      if (isText) {
+        btnText.classList.add(...activeClass);
+        btnText.classList.remove(...inactiveClass);
+        btnFile.classList.remove(...activeClass);
+        btnFile.classList.add(...inactiveClass);
+      } else {
+        btnFile.classList.add(...activeClass);
+        btnFile.classList.remove(...inactiveClass);
+        btnText.classList.remove(...activeClass);
+        btnText.classList.add(...inactiveClass);
+      }
+    }
+
+    // ==================== UTF-8 SAFE BASE64 ENGINE ====================
+    function encodeUTF8Base64(str, urlSafe = false) {
+      if (!str) return '';
+      const bytes = new TextEncoder().encode(str);
+      let binString = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binString += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      let b64 = btoa(binString);
+      if (urlSafe) {
+        b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      return b64;
+    }
+
+    function decodeUTF8Base64(b64) {
+      if (!b64 || !b64.trim()) return '';
+      let clean = b64.trim().replace(/\s+/g, '');
+      // Support URL-safe Base64 automatically
+      clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+      while (clean.length % 4 !== 0) {
+        clean += '=';
+      }
+      const binString = atob(clean);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+
+    // ==================== TEXT MODE HANDLERS ====================
+    function updateStats() {
+      const plain = document.getElementById('plain-input').value;
+      const b64 = document.getElementById('base64-input').value;
+      const byteLen = new TextEncoder().encode(plain).length;
+      document.getElementById('plain-stats').textContent = `${plain.length.toLocaleString()} ký tự • ${byteLen.toLocaleString()} bytes`;
+      document.getElementById('base64-stats').textContent = `${b64.length.toLocaleString()} ký tự`;
+    }
+
+    function setBase64Error(hasError) {
+      const errEl = document.getElementById('base64-error');
+      const cardEl = document.getElementById('base64-card');
+      errEl.classList.toggle('hidden', !hasError);
+      if (hasError) {
+        cardEl.classList.add('border-rose-400', 'dark:border-rose-500/70');
+      } else {
+        cardEl.classList.remove('border-rose-400', 'dark:border-rose-500/70');
+      }
+    }
+
+    function encodeNow() {
+      const plain = document.getElementById('plain-input').value;
+      const urlSafe = document.getElementById('url-safe').checked;
+      document.getElementById('base64-input').value = encodeUTF8Base64(plain, urlSafe);
+      setBase64Error(false);
+      updateStats();
+    }
+
+    function decodeNow() {
+      const b64 = document.getElementById('base64-input').value;
+      if (!b64.trim()) {
+        document.getElementById('plain-input').value = '';
+        setBase64Error(false);
+        updateStats();
+        return;
+      }
+      try {
+        const decoded = decodeUTF8Base64(b64);
+        document.getElementById('plain-input').value = decoded;
+        setBase64Error(false);
+      } catch (e) {
+        setBase64Error(true);
+      }
+      updateStats();
+    }
+
+    function handlePlainInput() {
+      lastEdited = 'plain';
+      if (document.getElementById('live-sync').checked) {
+        encodeNow();
+      } else {
+        updateStats();
+      }
+    }
+
+    function handleBase64Input() {
+      lastEdited = 'base64';
+      if (document.getElementById('live-sync').checked) {
+        decodeNow();
+      } else {
+        updateStats();
+      }
+    }
+
+    function recomputeFromLast() {
+      if (lastEdited === 'plain') {
+        encodeNow();
+      } else {
+        decodeNow();
+      }
+    }
+
+    function swapPanels() {
+      const plainEl = document.getElementById('plain-input');
+      const b64El = document.getElementById('base64-input');
+      const temp = plainEl.value;
+      plainEl.value = b64El.value;
+      b64El.value = temp;
+      setBase64Error(false);
+      updateStats();
+      showToast('Đã hoán đổi nội dung 2 khung');
+    }
+
+    function clearAllText() {
+      document.getElementById('plain-input').value = '';
+      document.getElementById('base64-input').value = '';
+      setBase64Error(false);
+      updateStats();
+    }
+
+    function loadSample() {
+      const sample = JSON.stringify({
+        ung_dung: "Base64 Studio",
+        ho_tro: "Tiếng Việt có dấu chuẩn UTF-8 🚀",
+        thoi_gian: new Date().toLocaleDateString('vi-VN')
+      }, null, 2);
+      document.getElementById('plain-input').value = sample;
+      lastEdited = 'plain';
+      encodeNow();
+    }
+
+    // ==================== FILE & IMAGE HANDLERS ====================
+    const dropzone = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.add('border-brand-500', 'bg-brand-50/40', 'dark:bg-brand-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.remove('border-brand-500', 'bg-brand-50/40', 'dark:bg-brand-500/10');
+      });
+    });
+    dropzone.addEventListener('drop', e => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileSelect(event) {
+      if (event.target.files && event.target.files[0]) {
+        processFile(event.target.files[0]);
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function processFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        currentDataUri = e.target.result;
+        document.getElementById('file-name').textContent = file.name;
+        document.getElementById('file-meta').textContent = `(${file.type || 'unknown'} • ${formatBytes(file.size)})`;
+        const infoBox = document.getElementById('file-info');
+        infoBox.classList.remove('hidden');
+        infoBox.classList.add('flex');
+        renderFileBase64();
+        showToast('Đã chuyển đổi tệp sang Base64');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderFileBase64() {
+      if (!currentDataUri) return;
+      const includePrefix = document.getElementById('include-data-uri').checked;
+      const output = includePrefix ? currentDataUri : currentDataUri.split(',')[1];
+      document.getElementById('file-base64-output').value = output;
+    }
+
+    function clearFileEncode() {
+      currentDataUri = '';
+      document.getElementById('file-picker').value = '';
+      document.getElementById('file-base64-output').value = '';
+      const infoBox = document.getElementById('file-info');
+      infoBox.classList.add('hidden');
+      infoBox.classList.remove('flex');
+    }
+
+    function detectMimeFromBase64(b64) {
+      if (b64.startsWith('/9j/')) return { mime: 'image/jpeg', ext: 'jpg' };
+      if (b64.startsWith('iVBORw0KGgo')) return { mime: 'image/png', ext: 'png' };
+      if (b64.startsWith('R0lGOD')) return { mime: 'image/gif', ext: 'gif' };
+      if (b64.startsWith('UklGR')) return { mime: 'image/webp', ext: 'webp' };
+      if (b64.startsWith('PHN2Zy') || b64.startsWith('PD94bW')) return { mime: 'image/svg+xml', ext: 'svg' };
+      if (b64.startsWith('JVBERi0')) return { mime: 'application/pdf', ext: 'pdf' };
+      return { mime: 'application/octet-stream', ext: 'bin' };
+    }
+
+    function previewBase64File() {
+      const raw = document.getElementById('decode-file-input').value.trim();
+      const imgEl = document.getElementById('preview-img');
+      const placeholderEl = document.getElementById('preview-placeholder');
+      const mimeEl = document.getElementById('detected-mime');
+      const dlBtn = document.getElementById('download-decoded-btn');
+
+      if (decodedBlobUrl) {
+        URL.revokeObjectURL(decodedBlobUrl);
+        decodedBlobUrl = null;
+      }
+
+      if (!raw) {
+        imgEl.classList.add('hidden');
+        placeholderEl.classList.remove('hidden');
+        placeholderEl.textContent = 'Khung xem trước hình ảnh hoặc thông tin tệp giải mã';
+        mimeEl.textContent = 'Chưa phát hiện dữ liệu';
+        dlBtn.disabled = true;
+        return;
+      }
+
+      try {
+        let mime = '';
+        let b64Data = '';
+
+        const match = raw.match(/^data:([^;]+);base64,(.+)$/s);
+        if (match) {
+          mime = match[1];
+          b64Data = match[2].replace(/\s+/g, '');
+          decodedExtension = mime.split('/')[1]?.split('+')[0] || 'bin';
+        } else {
+          b64Data = raw.replace(/\s+/g, '');
+          const detected = detectMimeFromBase64(b64Data);
+          mime = detected.mime;
+          decodedExtension = detected.ext;
+        }
+
+        const byteChars = atob(b64Data);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: mime });
+        decodedBlobUrl = URL.createObjectURL(blob);
+
+        mimeEl.textContent = `${mime} (${formatBytes(blob.size)})`;
+        dlBtn.disabled = false;
+
+        if (mime.startsWith('image/')) {
+          imgEl.src = decodedBlobUrl;
+          imgEl.classList.remove('hidden');
+          placeholderEl.classList.add('hidden');
+        } else {
+          imgEl.classList.add('hidden');
+          placeholderEl.classList.remove('hidden');
+          placeholderEl.innerHTML = `<span class="font-semibold text-emerald-600 dark:text-emerald-400">✓ Dữ liệu hợp lệ (${mime})</span><br/>Nhấn "Tải tệp xuống" ở góc trên để lưu về máy.`;
+        }
+      } catch (e) {
+        imgEl.classList.add('hidden');
+        placeholderEl.classList.remove('hidden');
+        placeholderEl.innerHTML = `<span class="text-rose-500 font-medium">Chuỗi Base64 không hợp lệ hoặc bị thiếu ký tự</span>`;
+        mimeEl.textContent = 'Lỗi định dạng';
+        dlBtn.disabled = true;
+      }
+    }
+
+    function downloadDecodedFile() {
+      if (!decodedBlobUrl) return;
+      const a = document.createElement('a');
+      a.href = decodedBlobUrl;
+      a.download = `decoded_file_${Date.now()}.${decodedExtension}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function clearFileDecode() {
+      document.getElementById('decode-file-input').value = '';
+      previewBase64File();
+    }
+
+    // ==================== CLIPBOARD & TOAST ====================
+    async function copyFrom(elementId) {
+      const val = document.getElementById(elementId).value;
+      if (!val) {
+        showToast('Không có nội dung để sao chép');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast('Đã sao chép vào bộ nhớ tạm!');
+      } catch {
+        const el = document.getElementById(elementId);
+        el.select();
+        document.execCommand('copy');
+        showToast('Đã sao chép vào bộ nhớ tạm!');
+      }
+    }
+
+    async function pasteTo(elementId) {
+      try {
+        const text = await navigator.clipboard.readText();
+        const el = document.getElementById(elementId);
+        el.value = text;
+        el.dispatchEvent(new Event('input'));
+        showToast('Đã dán từ bộ nhớ tạm');
+      } catch {
+        showToast('Trình duyệt chặn quyền dán tự động, hãy nhấn Ctrl+V');
+      }
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2200);
+    }
+  </script>
+</body>
+</html>
